@@ -1,0 +1,57 @@
+{
+  "name": "SDD Framework",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:18",
+  "features": {
+    "ghcr.io/devcontainers/features/azure-cli:1": {},
+    "ghcr.io/devcontainers/features/terraform:1": {},
+    "ghcr.io/devcontainers/features/dotnet:2": {
+      "version": "6.0"
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "stylelint.vscode-stylelint",
+        "angular.ng-template",
+        "ms-dotnettools.csharp",
+        "hashicorp.terraform",
+        "ms-azuretools.vscode-bicep",
+        "sonarsource.sonarlint-vscode",
+        "editorconfig.editorconfig",
+        "github.copilot",
+        "github.copilot-chat",
+        "eamodio.gitlens",
+        "ms-azure-devops.azure-pipelines",
+        "streetsidesoftware.code-spell-checker"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.codeActionsOnSave": {
+          "source.fixAll.eslint": "explicit",
+          "source.organizeImports": "explicit"
+        },
+        "typescript.preferences.importModuleSpecifier": "relative",
+        "eslint.validate": [
+          "javascript",
+          "typescript",
+          "html"
+        ],
+        "[xml]": {
+          "editor.defaultFormatter": "redhat.vscode-xml"
+        },
+        "[terraform]": {
+          "editor.defaultFormatter": "hashicorp.terraform"
+        }
+      }
+    }
+  },
+  "postCreateCommand": "npm install -g @angular/cli && cd src/auth/passport-middleware && npm install && cd ../../backend/nestjs && npm install",
+  "remoteUser": "node",
+  "mounts": [
+    "source=${localEnv:HOME}/.azure,target=/home/node/.azure,type=bind"
+  ]
+}

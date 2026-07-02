@@ -1,0 +1,80 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build outputs
+dist/
+build/
+out/
+*.js.map
+bin/
+obj/
+Debug/
+Release/
+*.suo
+*.user
+*.vs/
+
+# Environment
+.env
+.env.local
+.env.*.local
+*.tfvars
+!infrastructure/terraform/environments/*.tfvars.example
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+crash.log
+override.tf
+override.tf.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing
+coverage/
+.nyc_output/
+*.lcov
+
+# Certificates
+*.pfx
+*.pem
+*.key
+!src/auth/azure-ad-b2c/custom-policies/*.cer.example
+
+# Dynatrace
+dynatrace/oneagent/
+*.dt_*
+
+# Angular
+.angular/
+*.ngsummary.json
+
+# NestJS
+nest-cli.json
+
+# Packages
+*.nupkg
+packages/

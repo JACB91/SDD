@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  SignUpOrSignin.xml
+  Azure AD B2C Custom Policy - Relying Party (Sign Up / Sign In)
+  SDD Framework - SAML 2.0 Configuration
+
+  Combined sign-up and sign-in relying party policy.
+  This is the entry point policy uploaded to B2C and referenced
+  by applications for authentication.
+-->
+<TrustFrameworkPolicy
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  xmlns="http://schemas.microsoft.com/online/cpim/schemas/2013/06"
+  PolicySchemaVersion="0.3.0.0"
+  TenantId="yourtenant.onmicrosoft.com"
+  PolicyId="B2C_1A_SignUpOrSignin"
+  PublicPolicyUri="http://yourtenant.onmicrosoft.com/B2C_1A_SignUpOrSignin"
+  TenantObjectId="00000000-0000-0000-0000-000000000000">
+
+  <!-- Reference the Extensions Policy (which itself references Base) -->
+  <BasePolicy>
+    <TenantId>yourtenant.onmicrosoft.com</TenantId>
+    <PolicyId>B2C_1A_TrustFrameworkExtensions</PolicyId>
+  </BasePolicy>
+
+  <!-- ============================================================
+       RELYING PARTY
+       ============================================================ -->
+
+  <RelyingParty>
+    <DefaultUserJourney ReferenceId="SignUpOrSignIn"/>
+
+    <!-- ----------------------------------------------------------
+         Technical Profile for Relying Party
+         ---------------------------------------------------------- -->
+    <TechnicalProfile Id="PolicyProfile">
+      <DisplayName>SDD Sign Up / Sign In Policy Profile</DisplayName>
+      <Description>Combined sign-up and sign-in policy for SDD framework applications.</Description>
+      <Protocol Name="OpenIdConnect"/>
+      <Metadata>
+        <!-- Token lifetime settings -->
+        <Item Key="token_lifetime_secs">3600</Item>
+        <Item Key="refresh_token_lifetime_secs">1209600</Item>
+        <Item Key="id_token_lifetime_secs">3600</Item>
+
+        <!-- Reply URLs (update with actual application URLs) -->
+        <Item Key="reply_urls">
+          https://app.sdd-framework.com/auth/callback,
+          https://localhost:3000/auth/callback,
+          https://app.sdd-framework.com/auth/saml/callback
+        </Item>
+
+        <!-- UI customization -->
+        <Item Key="SuppressCallerMetadata">false</Item>
+
+        <!-- Token compatibility -->
+        <Item Key="IncludeClaimResolvingInClaimsHandling">true</Item>
+        <Item Key="SendTokenResponseBodyWithJsonNumbers">true</Item>
+
+        <!-- Session behavior -->
+        <Item Key="UsePolicyInSession">true</Item>
+      </Metadata>
+
+      <!-- Output claims delivered in the token -->
+      <OutputClaims>
+        <!-- Core identity -->
+        <OutputClaim ClaimTypeReferenceId="objectId" PartnerClaimType="oid"/>
+        <OutputClaim ClaimTypeReferenceId="email" PartnerClaimType="email"/>
+        <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="name"/>
+
+        <!-- Additional profile -->
+        <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="given_name"/>
+        <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="family_name"/>
+
+        <!-- SAML attributes (when SAML protocol is used) -->
+        <OutputClaim ClaimTypeReferenceId="issuerUserId" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"/>
+        <OutputClaim ClaimTypeReferenceId="issuer" PartnerClaimType="http://schemas.microsoft.com/identity/claims/issuer"/>
+
+        <!-- Auth context -->
+        <OutputClaim ClaimTypeReferenceId="identityProvider" PartnerClaimType="idp"/>
+        <OutputClaim ClaimTypeReferenceId="tenantId" PartnerClaimType="tid"/>
+        <OutputClaim ClaimTypeReferenceId="authenticationSource"/>
+
+        <!-- Extension claims -->
+        <OutputClaim ClaimTypeReferenceId="extension_timeZone" PartnerClaimType="extension_TimeZone"/>
+        <OutputClaim ClaimTypeReferenceId="extension_termsOfUseConsentVersion" PartnerClaimType="extension_TermsOfUseConsentVersion"/>
+      </OutputClaims>
+
+      <!-- Subject naming for JWT/SAML -->
+      <SubjectNamingInfo ClaimType="objectId" ExcludeAsClaim="false"/>
+    </TechnicalProfile>
+
+    <!-- ----------------------------------------------------------
+         SAML Token Configuration
+         ---------------------------------------------------------- -->
+
+    <!--
+      When the application requests a SAML response, the following metadata
+      controls SAML token issuance. For OIDC flows, these are ignored.
+    -->
+    <UserJourneyBehaviors>
+      <SingleSignOn>
+        <Scope>Tenant</Scope>
+        <SessionExpiryInSeconds>86400</SessionExpiryInSeconds>
+        <SessionExpiryType>Rolling</SessionExpiryType>
+      </SingleSignOn>
+
+      <!-- SAML-specific session management -->
+      <SessionManagement TechnicalProfileReferenceId="SM-SAML-idp"/>
+
+      <!-- Content definition for claims consent (if needed) -->
+      <ConsentDisplayConfiguration>
+        <ConsentText>By continuing, you agree to the SDD Framework Terms of Service and Privacy Policy.</ConsentText>
+      </ConsentDisplayConfiguration>
+    </UserJourneyBehaviors>
+
+  </RelyingParty>
+
+</TrustFrameworkPolicy>

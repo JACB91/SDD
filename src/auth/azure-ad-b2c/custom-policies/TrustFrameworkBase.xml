@@ -1,0 +1,637 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  TrustFrameworkBase.xml
+  Azure AD B2C Custom Policy - Base Trust Framework
+  SDD Framework - SAML 2.0 Configuration
+
+  This policy defines the foundational BuildingBlocks: ClaimTypes,
+  ClaimsTransformations, ContentDefinitions, and core TechnicalProfiles
+  used across all relying party policies.
+-->
+<TrustFrameworkPolicy
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  xmlns="http://schemas.microsoft.com/online/cpim/schemas/2013/06"
+  PolicySchemaVersion="0.3.0.0"
+  TenantId="yourtenant.onmicrosoft.com"
+  PolicyId="B2C_1A_TrustFrameworkBase"
+  PublicPolicyUri="http://yourtenant.onmicrosoft.com/B2C_1A_TrustFrameworkBase"
+  TenantObjectId="00000000-0000-0000-0000-000000000000">
+
+  <!-- ============================================================
+       BUILDING BLOCKS
+       ============================================================ -->
+  <BuildingBlocks>
+
+    <!-- ----------------------------------------------------------
+         CLAIM TYPES
+         ---------------------------------------------------------- -->
+    <ClaimsSchema>
+
+      <!-- Core identity claims -->
+      <ClaimType Id="objectId">
+        <DisplayName>User Object ID</DisplayName>
+        <DataType>string</DataType>
+        <DefaultPartnerClaimTypes>
+          <Protocol Name="OAuth2" PartnerClaimType="oid"/>
+          <Protocol Name="OpenIdConnect" PartnerClaimType="oid"/>
+          <Protocol Name="SAML2" PartnerClaimType="http://schemas.microsoft.com/identity/claims/objectidentifier"/>
+        </DefaultPartnerClaimTypes>
+      </ClaimType>
+
+      <ClaimType Id="displayName">
+        <DisplayName>Display Name</DisplayName>
+        <DataType>string</DataType>
+        <DefaultPartnerClaimTypes>
+          <Protocol Name="OAuth2" PartnerClaimType="unique_name"/>
+          <Protocol Name="OpenIdConnect" PartnerClaimType="name"/>
+          <Protocol Name="SAML2" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"/>
+        </DefaultPartnerClaimTypes>
+      </ClaimType>
+
+      <ClaimType Id="email">
+        <DisplayName>Email Address</DisplayName>
+        <DataType>string</DataType>
+        <DefaultPartnerClaimTypes>
+          <Protocol Name="OAuth2" PartnerClaimType="emails"/>
+          <Protocol Name="OpenIdConnect" PartnerClaimType="email"/>
+          <Protocol Name="SAML2" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"/>
+        </DefaultPartnerClaimTypes>
+        <UserHelpText>Email address used for sign-in and communication.</UserHelpText>
+        <UserInputType>TextBox</UserInputType>
+        <Restriction>
+          <Pattern RegularExpression="^[a-zA-Z0-9.!#$%&amp;'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$" HelpText="Please enter a valid email address."/>
+        </Restriction>
+      </ClaimType>
+
+      <ClaimType Id="givenName">
+        <DisplayName>Given Name</DisplayName>
+        <DataType>string</DataType>
+        <DefaultPartnerClaimTypes>
+          <Protocol Name="OAuth2" PartnerClaimType="given_name"/>
+          <Protocol Name="OpenIdConnect" PartnerClaimType="given_name"/>
+          <Protocol Name="SAML2" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname"/>
+        </DefaultPartnerClaimTypes>
+        <UserHelpText>Your first name.</UserHelpText>
+        <UserInputType>TextBox</UserInputType>
+      </ClaimType>
+
+      <ClaimType Id="surname">
+        <DisplayName>Surname</DisplayName>
+        <DataType>string</DataType>
+        <DefaultPartnerClaimTypes>
+          <Protocol Name="OAuth2" PartnerClaimType="family_name"/>
+          <Protocol Name="OpenIdConnect" PartnerClaimType="family_name"/>
+          <Protocol Name="SAML2" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname"/>
+        </DefaultPartnerClaimTypes>
+        <UserHelpText>Your last name.</UserHelpText>
+        <UserInputType>TextBox</UserInputType>
+      </ClaimType>
+
+      <!-- Authentication claims -->
+      <ClaimType Id="identityProvider">
+        <DisplayName>Identity Provider</DisplayName>
+        <DataType>string</DataType>
+        <DefaultPartnerClaimTypes>
+          <Protocol Name="OAuth2" PartnerClaimType="idp"/>
+          <Protocol Name="OpenIdConnect" PartnerClaimType="idp"/>
+          <Protocol Name="SAML2" PartnerClaimType="http://schemas.microsoft.com/identity/claims/identityprovider"/>
+        </DefaultPartnerClaimTypes>
+      </ClaimType>
+
+      <ClaimType Id="authenticationSource">
+        <DisplayName>Authentication Source</DisplayName>
+        <DataType>string</DataType>
+      </ClaimType>
+
+      <ClaimType Id="strongAuthenticationPhoneNumber">
+        <DisplayName>Phone Number (MFA)</DisplayName>
+        <DataType>string</DataType>
+      </ClaimType>
+
+      <ClaimType Id="strongAuthenticationEmailAddress">
+        <DisplayName>Email Address (MFA)</DisplayName>
+        <DataType>string</DataType>
+      </ClaimType>
+
+      <ClaimType Id="userPrincipalName">
+        <DisplayName>User Principal Name</DisplayName>
+        <DataType>string</DataType>
+        <DefaultPartnerClaimTypes>
+          <Protocol Name="OAuth2" PartnerClaimType="upn"/>
+          <Protocol Name="OpenIdConnect" PartnerClaimType="upn"/>
+        </DefaultPartnerClaimTypes>
+      </ClaimType>
+
+      <!-- SAML-specific claims -->
+      <ClaimType Id="issuerUserId">
+        <DisplayName>Issuer User ID</DisplayName>
+        <DataType>string</DataType>
+        <DefaultPartnerClaimTypes>
+          <Protocol Name="SAML2" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"/>
+        </DefaultPartnerClaimTypes>
+      </ClaimType>
+
+      <ClaimType Id="sessionIndex">
+        <DisplayName>Session Index</DisplayName>
+        <DataType>string</DataType>
+        <DefaultPartnerClaimTypes>
+          <Protocol Name="SAML2" PartnerClaimType="SessionIndex"/>
+        </DefaultPartnerClaimTypes>
+      </ClaimType>
+
+      <ClaimType Id="tenantId">
+        <DisplayName>Tenant ID</DisplayName>
+        <DataType>string</DataType>
+        <DefaultPartnerClaimTypes>
+          <Protocol Name="OAuth2" PartnerClaimType="tid"/>
+          <Protocol Name="OpenIdConnect" PartnerClaimType="tid"/>
+          <Protocol Name="SAML2" PartnerClaimType="http://schemas.microsoft.com/identity/claims/tenantid"/>
+        </DefaultPartnerClaimTypes>
+      </ClaimType>
+
+      <ClaimType Id="issuer">
+        <DisplayName>Token Issuer</DisplayName>
+        <DataType>string</DataType>
+        <DefaultPartnerClaimTypes>
+          <Protocol Name="SAML2" PartnerClaimType="http://schemas.microsoft.com/identity/claims/issuer"/>
+        </DefaultPartnerClaimTypes>
+      </ClaimType>
+
+      <ClaimType Id="groups">
+        <DisplayName>User Groups</DisplayName>
+        <DataType>stringCollection</DataType>
+        <DefaultPartnerClaimTypes>
+          <Protocol Name="OAuth2" PartnerClaimType="groups"/>
+          <Protocol Name="OpenIdConnect" PartnerClaimType="groups"/>
+        </DefaultPartnerClaimTypes>
+      </ClaimType>
+
+      <!-- Login UI claims -->
+      <ClaimType Id="signInName">
+        <DisplayName>Sign-in Name</DisplayName>
+        <DataType>string</DataType>
+        <UserHelpText>Email address used for sign-in.</UserHelpText>
+        <UserInputType>TextBox</UserInputType>
+        <Restriction>
+          <Pattern RegularExpression="^[a-zA-Z0-9.!#$%&amp;'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$" HelpText="Please enter a valid email address."/>
+        </Restriction>
+      </ClaimType>
+
+      <ClaimType Id="password">
+        <DisplayName>Password</DisplayName>
+        <DataType>string</DataType>
+        <UserHelpText>Enter your password.</UserHelpText>
+        <UserInputType>Password</UserInputType>
+      </ClaimType>
+
+      <ClaimType Id="newPassword">
+        <DisplayName>New Password</DisplayName>
+        <DataType>string</DataType>
+        <UserHelpText>Enter a new password. Minimum 8 characters.</UserHelpText>
+        <UserInputType>Password</UserInputType>
+        <Restriction>
+          <Pattern RegularExpression="^((?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,})$" HelpText="Password must be at least 8 characters and contain uppercase, lowercase, and a digit."/>
+        </Restriction>
+      </ClaimType>
+
+      <ClaimType Id="reenterPassword">
+        <DisplayName>Confirm New Password</DisplayName>
+        <DataType>string</DataType>
+        <UserHelpText>Re-enter your new password.</UserHelpText>
+        <UserInputType>Password</UserInputType>
+      </ClaimType>
+
+      <!-- Extension claims -->
+      <ClaimType Id="extension_termsOfUseConsentVersion">
+        <DisplayName>Terms of Use Consent Version</DisplayName>
+        <DataType>string</DataType>
+      </ClaimType>
+
+      <ClaimType Id="extension_timeZone">
+        <DisplayName>Time Zone</DisplayName>
+        <DataType>string</DataType>
+      </ClaimType>
+
+    </ClaimsSchema>
+
+    <!-- ----------------------------------------------------------
+         CLAIMS TRANSFORMATIONS
+         ---------------------------------------------------------- -->
+    <ClaimsTransformations>
+
+      <!-- Generate display name from givenName + surname -->
+      <ClaimsTransformation Id="CreateDisplayNameFromGivenNameAndSurname" TransformationMethod="FormatStringMultipleClaims">
+        <InputClaims>
+          <InputClaim ClaimTypeReferenceId="givenName" TransformationClaimType="inputClaim1"/>
+          <InputClaim ClaimTypeReferenceId="surname" TransformationClaimType="inputClaim2"/>
+        </InputClaims>
+        <InputParameters>
+          <InputParameter Id="stringFormat" DataType="string" Value="{0} {1}"/>
+        </InputParameters>
+        <OutputClaims>
+          <OutputClaim ClaimTypeReferenceId="displayName" TransformationClaimType="outputClaim"/>
+        </OutputClaims>
+      </ClaimsTransformation>
+
+      <!-- Extract domain from email -->
+      <ClaimsTransformation Id="ExtractDomainFromEmail" TransformationMethod="StringSplit">
+        <InputClaims>
+          <InputClaim ClaimTypeReferenceId="email" TransformationClaimType="inputClaim"/>
+        </InputClaims>
+        <InputParameters>
+          <InputParameter Id="delimiter" DataType="string" Value="@"/>
+        </InputParameters>
+        <OutputClaims>
+          <OutputClaim ClaimTypeReferenceId="authenticationSource" TransformationClaimType="outputClaim"/>
+        </OutputClaims>
+      </ClaimsTransformation>
+
+      <!-- Set issuer from tenant info -->
+      <ClaimsTransformation Id="CreateIssuer" TransformationMethod="FormatStringClaim">
+        <InputClaims>
+          <InputClaim ClaimTypeReferenceId="tenantId" TransformationClaimType="inputClaim"/>
+        </InputClaims>
+        <InputParameters>
+          <InputParameter Id="stringFormat" DataType="string" Value="https://sts.windows.net/{0}/"/>
+        </InputParameters>
+        <OutputClaims>
+          <OutputClaim ClaimTypeReferenceId="issuer" TransformationClaimType="outputClaim"/>
+        </OutputClaims>
+      </ClaimsTransformation>
+
+    </ClaimsTransformations>
+
+    <!-- ----------------------------------------------------------
+         CONTENT DEFINITIONS
+         ---------------------------------------------------------- -->
+    <ContentDefinitions>
+
+      <!-- Unified sign-up and sign-in page -->
+      <ContentDefinition Id="api.signuporsignin">
+        <LoadUri>~/tenant/templates/AzureBlue/unified.cshtml</LoadUri>
+        <RecoveryUri>~/common/default_page_error.html</RecoveryUri>
+        <DataUri>urn:com:microsoft:aad:b2c:elements:contract:unifiedssp:2.1.6</DataUri>
+        <Metadata>
+          <Item Key="DisplayName">Sign Up or Sign In</Item>
+        </Metadata>
+        <LocalizedResourcesReferences>
+          <LocalizedResourcesReference Language="en" LocalizedResourcesReferenceId="api.signuporsignin.en"/>
+          <LocalizedResourcesReference Language="es" LocalizedResourcesReferenceId="api.signuporsignin.es"/>
+        </LocalizedResourcesReferences>
+      </ContentDefinition>
+
+      <!-- Error page -->
+      <ContentDefinition Id="api.error">
+        <LoadUri>~/tenant/templates/AzureBlue/exception.cshtml</LoadUri>
+        <RecoveryUri>~/common/default_page_error.html</RecoveryUri>
+        <DataUri>urn:com:microsoft:aad:b2c:elements:contract:globalexception:1.2.1</DataUri>
+        <Metadata>
+          <Item Key="DisplayName">Error Page</Item>
+        </Metadata>
+      </ContentDefinition>
+
+      <!-- Self-asserted page for profile editing -->
+      <ContentDefinition Id="api.selfasserted">
+        <LoadUri>~/tenant/templates/AzureBlue/selfAsserted.cshtml</LoadUri>
+        <RecoveryUri>~/common/default_page_error.html</RecoveryUri>
+        <DataUri>urn:com:microsoft:aad:b2c:elements:contract:selfasserted:2.1.10</DataUri>
+        <Metadata>
+          <Item Key="DisplayName">Collect Information</Item>
+        </Metadata>
+      </ContentDefinition>
+
+      <!-- SAML identity provider selection -->
+      <ContentDefinition Id="api.idpselections">
+        <LoadUri>~/tenant/templates/AzureBlue/idpSelector.cshtml</LoadUri>
+        <RecoveryUri>~/common/default_page_error.html</RecoveryUri>
+        <DataUri>urn:com:microsoft:aad:b2c:elements:contract:providerselection:1.0.1</DataUri>
+        <Metadata>
+          <Item Key="DisplayName">Identity Provider Selection</Item>
+        </Metadata>
+      </ContentDefinition>
+
+      <!-- Phone factor MFA page -->
+      <ContentDefinition Id="api.phonefactor">
+        <LoadUri>~/tenant/templates/AzureBlue/multifactor-1.0.0.cshtml</LoadUri>
+        <RecoveryUri>~/common/default_page_error.html</RecoveryUri>
+        <DataUri>urn:com:microsoft:aad:b2c:elements:contract:multifactor:1.2.7</DataUri>
+        <Metadata>
+          <Item Key="DisplayName">Multi-Factor Authentication</Item>
+        </Metadata>
+      </ContentDefinition>
+
+    </ContentDefinitions>
+
+    <!-- ----------------------------------------------------------
+         LOCALIZATION
+         ---------------------------------------------------------- -->
+    <Localization Enabled="true">
+      <SupportedLanguages DefaultLanguage="en">
+        <SupportedLanguage>en</SupportedLanguage>
+        <SupportedLanguage>es</SupportedLanguage>
+      </SupportedLanguages>
+
+      <LocalizedResources Id="api.signuporsignin.en">
+        <LocalizedStrings>
+          <LocalizedString ElementType="UxElement" StringId="initial_intro">Sign in with your SDD account</LocalizedString>
+          <LocalizedString ElementType="UxElement" StringId="signin_with_email">Sign in with your email</LocalizedString>
+          <LocalizedString ElementType="UxElement" StringId="createaccount_intro">Create your SDD account</LocalizedString>
+          <LocalizedString ElementType="UxElement" StringId="required_field">This information is required.</LocalizedString>
+          <LocalizedString ElementType="UxElement" StringId="invalid_email">Please enter a valid email address.</LocalizedString>
+        </LocalizedStrings>
+      </LocalizedResources>
+
+      <LocalizedResources Id="api.signuporsignin.es">
+        <LocalizedStrings>
+          <LocalizedString ElementType="UxElement" StringId="initial_intro">Inicie sesión con su cuenta SDD</LocalizedString>
+          <LocalizedString ElementType="UxElement" StringId="signin_with_email">Inicie sesión con su correo electrónico</LocalizedString>
+          <LocalizedString ElementType="UxElement" StringId="createaccount_intro">Cree su cuenta SDD</LocalizedString>
+          <LocalizedString ElementType="UxElement" StringId="required_field">Esta información es obligatoria.</LocalizedString>
+          <LocalizedString ElementType="UxElement" StringId="invalid_email">Introduzca una dirección de correo electrónico válida.</LocalizedString>
+        </LocalizedStrings>
+      </LocalizedResources>
+    </Localization>
+
+  </BuildingBlocks>
+
+  <!-- ============================================================
+       TECHNICAL PROFILES
+       ============================================================ -->
+
+  <ClaimsProviders>
+
+    <!-- ----------------------------------------------------------
+         Azure Active Directory
+         ---------------------------------------------------------- -->
+    <ClaimsProvider>
+      <DisplayName>Azure Active Directory</DisplayName>
+      <TechnicalProfiles>
+
+        <!-- AAD Common technical profile (base for other AAD profiles) -->
+        <TechnicalProfile Id="AAD-Common">
+          <DisplayName>Azure Active Directory Common</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.AzureActiveDirectoryProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"/>
+          <Metadata>
+            <Item Key="ApplicationObjectId">00000000-0000-0000-0000-000000000000</Item>
+            <Item Key="ClientId">00000000-0000-0000-0000-000000000000</Item>
+          </Metadata>
+          <CryptographicKeys>
+            <Key Id="client_secret" StorageReferenceId="B2C_1A_AADClientSecret"/>
+          </CryptographicKeys>
+          <IncludeInSso>false</IncludeInSso>
+        </TechnicalProfile>
+
+        <!-- AAD User Read using Object ID -->
+        <TechnicalProfile Id="AAD-UserReadUsingObjectId">
+          <DisplayName>Azure Active Directory - Read User by Object ID</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.AzureActiveDirectoryProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"/>
+          <Metadata>
+            <Item Key="Operation">Read</Item>
+            <Item Key="RaiseErrorIfClaimsPrincipalDoesNotExist">true</Item>
+            <Item Key="UserMessageIfClaimsPrincipalDoesNotExist">User not found. Please check your information and try again.</Item>
+          </Metadata>
+          <CryptographicKeys>
+            <Key Id="client_secret" StorageReferenceId="B2C_1A_AADClientSecret"/>
+          </CryptographicKeys>
+          <InputClaims>
+            <InputClaim ClaimTypeReferenceId="objectId" Required="true"/>
+          </InputClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="email" PartnerClaimType="signInNames.emailAddress"/>
+            <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="displayName"/>
+            <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="givenName"/>
+            <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="surname"/>
+            <OutputClaim ClaimTypeReferenceId="userPrincipalName" PartnerClaimType="userPrincipalName"/>
+          </OutputClaims>
+          <IncludeTechnicalProfile ReferenceId="AAD-Common"/>
+        </TechnicalProfile>
+
+        <!-- AAD User Read using Email -->
+        <TechnicalProfile Id="AAD-UserReadUsingEmailAddress">
+          <DisplayName>Azure Active Directory - Read User by Email</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.AzureActiveDirectoryProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"/>
+          <Metadata>
+            <Item Key="Operation">Read</Item>
+            <Item Key="RaiseErrorIfClaimsPrincipalDoesNotExist">false</Item>
+          </Metadata>
+          <CryptographicKeys>
+            <Key Id="client_secret" StorageReferenceId="B2C_1A_AADClientSecret"/>
+          </CryptographicKeys>
+          <InputClaims>
+            <InputClaim ClaimTypeReferenceId="email" PartnerClaimType="signInNames.emailAddress" Required="true"/>
+          </InputClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="objectId"/>
+            <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="displayName"/>
+            <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="givenName"/>
+            <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="surname"/>
+            <OutputClaim ClaimTypeReferenceId="userPrincipalName" PartnerClaimType="userPrincipalName"/>
+          </OutputClaims>
+          <IncludeTechnicalProfile ReferenceId="AAD-Common"/>
+        </TechnicalProfile>
+
+        <!-- AAD User Write -->
+        <TechnicalProfile Id="AAD-UserWrite">
+          <DisplayName>Azure Active Directory - Write User</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.AzureActiveDirectoryProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"/>
+          <Metadata>
+            <Item Key="Operation">Write</Item>
+            <Item Key="RaiseErrorIfClaimsPrincipalAlreadyExists">true</Item>
+            <Item Key="UserMessageIfClaimsPrincipalAlreadyExists">An account with that email already exists. Please sign in instead.</Item>
+          </Metadata>
+          <CryptographicKeys>
+            <Key Id="client_secret" StorageReferenceId="B2C_1A_AADClientSecret"/>
+          </CryptographicKeys>
+          <InputClaims>
+            <InputClaim ClaimTypeReferenceId="email" PartnerClaimType="signInNames.emailAddress" Required="true"/>
+          </InputClaims>
+          <PersistedClaims>
+            <PersistedClaim ClaimTypeReferenceId="email" PartnerClaimType="signInNames.emailAddress"/>
+            <PersistedClaim ClaimTypeReferenceId="displayName" PartnerClaimType="displayName"/>
+            <PersistedClaim ClaimTypeReferenceId="givenName" PartnerClaimType="givenName"/>
+            <PersistedClaim ClaimTypeReferenceId="surname" PartnerClaimType="surname"/>
+            <PersistedClaim ClaimTypeReferenceId="userPrincipalName" PartnerClaimType="userPrincipalName"/>
+          </PersistedClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="objectId"/>
+            <OutputClaim ClaimTypeReferenceId="email" PartnerClaimType="signInNames.emailAddress"/>
+            <OutputClaim ClaimTypeReferenceId="displayName"/>
+            <OutputClaim ClaimTypeReferenceId="givenName"/>
+            <OutputClaim ClaimTypeReferenceId="surname"/>
+            <OutputClaim ClaimTypeReferenceId="tenantId"/>
+          </OutputClaims>
+          <IncludeTechnicalProfile ReferenceId="AAD-Common"/>
+        </TechnicalProfile>
+
+        <!-- AAD Login using email and password -->
+        <TechnicalProfile Id="login-NonInteractive">
+          <DisplayName>Local Account Sign-In (Non-Interactive)</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.AzureActiveDirectoryProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"/>
+          <Metadata>
+            <Item Key="Operation">SignIn</Item>
+            <Item Key="RaiseErrorIfClaimsPrincipalDoesNotExist">true</Item>
+            <Item Key="UserMessageIfClaimsPrincipalDoesNotExist">We couldn't find an account with that email address.</Item>
+          </Metadata>
+          <CryptographicKeys>
+            <Key Id="client_secret" StorageReferenceId="B2C_1A_AADClientSecret"/>
+          </CryptographicKeys>
+          <InputClaims>
+            <InputClaim ClaimTypeReferenceId="signInName" PartnerClaimType="signInNames.emailAddress" Required="true"/>
+            <InputClaim ClaimTypeReferenceId="password" Required="true"/>
+          </InputClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="objectId"/>
+            <OutputClaim ClaimTypeReferenceId="displayName"/>
+            <OutputClaim ClaimTypeReferenceId="givenName"/>
+            <OutputClaim ClaimTypeReferenceId="surname"/>
+            <OutputClaim ClaimTypeReferenceId="email" PartnerClaimType="signInNames.emailAddress"/>
+            <OutputClaim ClaimTypeReferenceId="userPrincipalName"/>
+            <OutputClaim ClaimTypeReferenceId="tenantId"/>
+          </OutputClaims>
+          <IncludeTechnicalProfile ReferenceId="AAD-Common"/>
+        </TechnicalProfile>
+
+      </TechnicalProfiles>
+    </ClaimsProvider>
+
+    <!-- ----------------------------------------------------------
+         Self-Asserted Profile (Local Account Login UI)
+         ---------------------------------------------------------- -->
+    <ClaimsProvider>
+      <DisplayName>Self-Asserted</DisplayName>
+      <TechnicalProfiles>
+
+        <!-- Self-asserted sign-up/sign-in page -->
+        <TechnicalProfile Id="SelfAsserted-SignUpOrSignIn">
+          <DisplayName>Local Account Sign Up / Sign In</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.SelfAssertedAttributeProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"/>
+          <Metadata>
+            <Item Key="ContentDefinitionReferenceId">api.signuporsignin</Item>
+            <Item Key="setting.showSignupLink">true</Item>
+            <Item Key="setting.forgotPasswordLinkLocation">AfterLabel</Item>
+            <Item Key="setting.showCancelButton">false</Item>
+            <Item Key="setting.showContinueButton">true</Item>
+          </Metadata>
+          <CryptographicKeys>
+            <Key Id="issuer_secret" StorageReferenceId="B2C_1A_TokenSigningKeyContainer"/>
+          </CryptographicKeys>
+          <InputClaims>
+            <InputClaim ClaimTypeReferenceId="signInName"/>
+          </InputClaims>
+          <DisplayClaims>
+            <DisplayClaim ClaimTypeReferenceId="signInName" Required="true"/>
+            <DisplayClaim ClaimTypeReferenceId="password" Required="true"/>
+          </DisplayClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="signInName" Required="true"/>
+            <OutputClaim ClaimTypeReferenceId="password" Required="true"/>
+            <OutputClaim ClaimTypeReferenceId="objectId"/>
+            <OutputClaim ClaimTypeReferenceId="displayName"/>
+            <OutputClaim ClaimTypeReferenceId="email"/>
+            <OutputClaim ClaimTypeReferenceId="authenticationSource"/>
+            <OutputClaim ClaimTypeReferenceId="identityProvider"/>
+          </OutputClaims>
+          <ValidationTechnicalProfiles>
+            <ValidationTechnicalProfile ReferenceId="login-NonInteractive"/>
+          </ValidationTechnicalProfiles>
+        </TechnicalProfile>
+
+        <!-- Self-asserted local account sign-up -->
+        <TechnicalProfile Id="SelfAsserted-LocalAccountSignUp">
+          <DisplayName>Local Account Sign Up</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.SelfAssertedAttributeProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"/>
+          <Metadata>
+            <Item Key="ContentDefinitionReferenceId">api.selfasserted</Item>
+          </Metadata>
+          <CryptographicKeys>
+            <Key Id="issuer_secret" StorageReferenceId="B2C_1A_TokenSigningKeyContainer"/>
+          </CryptographicKeys>
+          <DisplayClaims>
+            <DisplayClaim ClaimTypeReferenceId="email" Required="true"/>
+            <DisplayClaim ClaimTypeReferenceId="givenName" Required="true"/>
+            <DisplayClaim ClaimTypeReferenceId="surname" Required="true"/>
+            <DisplayClaim ClaimTypeReferenceId="newPassword" Required="true"/>
+            <DisplayClaim ClaimTypeReferenceId="reenterPassword" Required="true"/>
+          </DisplayClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="email" Required="true"/>
+            <OutputClaim ClaimTypeReferenceId="givenName" Required="true"/>
+            <OutputClaim ClaimTypeReferenceId="surname" Required="true"/>
+            <OutputClaim ClaimTypeReferenceId="newPassword" Required="true"/>
+            <OutputClaim ClaimTypeReferenceId="objectId"/>
+            <OutputClaim ClaimTypeReferenceId="authenticationSource" DefaultValue="localAccountAuthentication"/>
+            <OutputClaim ClaimTypeReferenceId="identityProvider" DefaultValue="LocalAccount"/>
+          </OutputClaims>
+          <ValidationTechnicalProfiles>
+            <ValidationTechnicalProfile ReferenceId="AAD-UserWrite"/>
+          </ValidationTechnicalProfiles>
+        </TechnicalProfile>
+
+      </TechnicalProfiles>
+    </ClaimsProvider>
+
+    <!-- ----------------------------------------------------------
+         Session Management
+         ---------------------------------------------------------- -->
+    <ClaimsProvider>
+      <DisplayName>Session Management</DisplayName>
+      <TechnicalProfiles>
+
+        <!-- SAML2 SSO Session Provider (IdP-initiated) -->
+        <TechnicalProfile Id="SM-SAML-idp">
+          <DisplayName>Session Management Provider (SAML IdP)</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.SSO.SamlSSOSessionProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"/>
+          <Metadata>
+            <Item Key="UseTechnicalProfileForSessionManagement">true</Item>
+            <Item Key="UseSamlMessageProperties">true</Item>
+          </Metadata>
+          <PersistedClaims>
+            <PersistedClaim ClaimTypeReferenceId="objectId"/>
+            <PersistedClaim ClaimTypeReferenceId="email"/>
+            <PersistedClaim ClaimTypeReferenceId="displayName"/>
+            <PersistedClaim ClaimTypeReferenceId="identityProvider"/>
+            <PersistedClaim ClaimTypeReferenceId="tenantId"/>
+          </PersistedClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="objectId"/>
+            <OutputClaim ClaimTypeReferenceId="email"/>
+            <OutputClaim ClaimTypeReferenceId="displayName"/>
+            <OutputClaim ClaimTypeReferenceId="identityProvider"/>
+          </OutputClaims>
+        </TechnicalProfile>
+
+        <!-- OAuth2 SSO Session Provider (SP-initiated) -->
+        <TechnicalProfile Id="SM-OAuth2">
+          <DisplayName>Session Management Provider (OAuth2)</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.SSO.OAuthSSOSessionProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"/>
+          <Metadata>
+            <Item Key="UseTechnicalProfileForSessionManagement">true</Item>
+          </Metadata>
+          <PersistedClaims>
+            <PersistedClaim ClaimTypeReferenceId="objectId"/>
+            <PersistedClaim ClaimTypeReferenceId="email"/>
+            <PersistedClaim ClaimTypeReferenceId="displayName"/>
+            <PersistedClaim ClaimTypeReferenceId="identityProvider"/>
+            <PersistedClaim ClaimTypeReferenceId="tenantId"/>
+          </PersistedClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="objectId"/>
+            <OutputClaim ClaimTypeReferenceId="email"/>
+            <OutputClaim ClaimTypeReferenceId="displayName"/>
+            <OutputClaim ClaimTypeReferenceId="identityProvider"/>
+          </OutputClaims>
+        </TechnicalProfile>
+
+        <!-- No SSO -->
+        <TechnicalProfile Id="SM-Noop">
+          <DisplayName>No Session Management</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.SSO.NoopSSOSessionProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"/>
+        </TechnicalProfile>
+
+      </TechnicalProfiles>
+    </ClaimsProvider>
+
+  </ClaimsProviders>
+
+</TrustFrameworkPolicy>

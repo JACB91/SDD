@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  SAML-RelyingParty.xml
+  Azure AD B2C Custom Policy - SAML 2.0 Relying Party
+  SDD Framework - Service Provider Integration
+
+  SAML-specific relying party policy for applications that require
+  SAML 2.0 assertion responses. Use this policy when integrating
+  with SAML-compatible service providers.
+-->
+<TrustFrameworkPolicy
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  xmlns="http://schemas.microsoft.com/online/cpim/schemas/2013/06"
+  PolicySchemaVersion="0.3.0.0"
+  TenantId="yourtenant.onmicrosoft.com"
+  PolicyId="B2C_1A_SAML_RelyingParty"
+  PublicPolicyUri="http://yourtenant.onmicrosoft.com/B2C_1A_SAML_RelyingParty"
+  TenantObjectId="00000000-0000-0000-0000-000000000000">
+
+  <!-- Reference the Extensions Policy -->
+  <BasePolicy>
+    <TenantId>yourtenant.onmicrosoft.com</TenantId>
+    <PolicyId>B2C_1A_TrustFrameworkExtensions</PolicyId>
+  </BasePolicy>
+
+  <!-- ============================================================
+       RELYING PARTY
+       ============================================================ -->
+
+  <RelyingParty>
+
+    <!-- Reuse the main sign-up/sign-in user journey -->
+    <DefaultUserJourney ReferenceId="SignUpOrSignIn"/>
+
+    <!--
+      Technical Profile specifically configured for SAML 2.0 responses.
+      This profile signs the SAML response, includes attribute statements,
+      and configures session lifetimes for SAML-based SSO.
+    -->
+    <TechnicalProfile Id="PolicyProfile-SAML">
+      <DisplayName>SDD SAML 2.0 Relying Party Profile</DisplayName>
+      <Description>SAML 2.0 assertion profile for SDD framework service provider integration.</Description>
+
+      <!-- SAML 2.0 protocol -->
+      <Protocol Name="SAML2"/>
+
+      <Metadata>
+        <!--
+          SAML Issuer URI: This is the entity ID of the B2C IdP.
+          Service providers use this URI to identify the IdP.
+        -->
+        <Item Key="IdpIssuerUri">https://yourtenant.b2clogin.com/yourtenant.onmicrosoft.com/B2C_1A_SAML_RelyingParty</Item>
+
+        <!--
+          SAML Audience URI: The entity ID of the service provider (your app).
+          Must match the entity ID configured in the SP's SAML configuration.
+        -->
+        <Item Key="SamlAudienceUri">urn:sdd:framework:service-provider</Item>
+
+        <!--
+          Issuer / Entity ID for the SAML IdP metadata.
+          This is the URL service providers use to discover B2C SAML metadata.
+        -->
+        <Item Key="IssuerUri">https://yourtenant.b2clogin.com/yourtenant.onmicrosoft.com/B2C_1A_SAML_RelyingParty/samlp/metadata</Item>
+
+        <!--
+          Service Provider ACS (Assertion Consumer Service) URL.
+          The endpoint in the SP that receives the SAML response.
+        -->
+        <Item Key="SamlAssertionConsumerServiceUrl">https://app.sdd-framework.com/auth/saml/callback</Item>
+
+        <!--
+          Reply URL for SAML response delivery.
+          Must match one of the Reply URLs configured in the B2C app registration.
+        -->
+        <Item Key="reply_urls">
+          https://app.sdd-framework.com/auth/saml/callback,
+          https://localhost:3000/auth/saml/callback
+        </Item>
+
+        <!--
+          SAML Response Signing: When true, B2C signs the entire SAML response.
+          The service provider must validate this signature using B2C's public key.
+        -->
+        <Item Key="SamlResponseSignature">Sha256</Item>
+
+        <!--
+          Assertion Signing: When true, B2C signs individual assertions within the response.
+        -->
+        <Item Key="SamlAssertionSignature">Sha256</Item>
+
+        <!--
+          SAML Binding: HTTP-POST is the most common for SP-initiated flows.
+          Can also use HTTP-Redirect for simple responses (not recommended for large assertions).
+        -->
+        <Item Key="SamlResponseBinding">urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST</Item>
+
+        <!--
+          NameID Format: The format of the subject identifier in the SAML assertion.
+          Options include emailAddress, persistent, transient, unspecified, X509SubjectName.
+        -->
+        <Item Key="SamlNameIdFormat">urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress</Item>
+
+        <!--
+          NameID Policy Format: Allows the SP to specify preferred NameID format in AuthnRequest.
+        -->
+        <Item Key="NameIdPolicyFormat">urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress</Item>
+
+        <!--
+          Authentication Context Class Reference:
+          Specifies the authentication method used.
+        -->
+        <Item Key="SamlAuthnContextClassRef">
+          urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport
+        </Item>
+
+        <!-- Session lifetime in seconds (24 hours) -->
+        <Item Key="SamlSessionExpiry">86400</Item>
+
+        <!-- Token lifetime in seconds (1 hour) -->
+        <Item Key="token_lifetime_secs">3600</Item>
+
+        <!-- Enable relying party override in AuthnRequest -->
+        <Item Key="SamlResponseSignatureAlgorithm">Sha256</Item>
+
+        <!-- Include NotBefore in conditions -->
+        <Item Key="IncludeNotBeforeInAssertion">true</Item>
+
+        <!-- Encrypt assertions (set to true for production) -->
+        <Item Key="WantsAssertionsEncrypted">false</Item>
+
+        <!-- Sign AuthnRequests (if SP sends signed requests) -->
+        <Item Key="WantsAuthnRequestsSigned">false</Item>
+
+        <!-- Force authentication (disable SSO on each request) -->
+        <Item Key="ForceAuthn">false</Item>
+
+        <!-- Allow IdP-initiated SSO -->
+        <Item Key="IdpInitiatedProfileEnabled">true</Item>
+      </Metadata>
+
+      <!--
+        Cryptographic Keys:
+        - B2C_1A_SamlResponseSigningCert: The certificate/policy key used
+          to sign SAML responses and assertions. Upload this cert to B2C
+          Policy Keys before deploying.
+      -->
+      <CryptographicKeys>
+        <Key Id="SamlAssertionSigning" StorageReferenceId="B2C_1A_SamlResponseSigningCert"/>
+        <Key Id="SamlMessageSigning" StorageReferenceId="B2C_1A_SamlResponseSigningCert"/>
+      </CryptographicKeys>
+
+      <!--
+        SAML Attribute Statements: Claims that appear as SAML attributes
+        in the assertion's AttributeStatement element.
+      -->
+      <OutputClaims>
+        <!-- Subject Identifier (NameID) -->
+        <OutputClaim ClaimTypeReferenceId="issuerUserId" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"/>
+
+        <!-- Core SAML attributes -->
+        <OutputClaim ClaimTypeReferenceId="email" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"/>
+        <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"/>
+        <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname"/>
+        <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname"/>
+
+        <!-- Extended SAML attributes -->
+        <OutputClaim ClaimTypeReferenceId="objectId" PartnerClaimType="http://schemas.microsoft.com/identity/claims/objectidentifier"/>
+        <OutputClaim ClaimTypeReferenceId="tenantId" PartnerClaimType="http://schemas.microsoft.com/identity/claims/tenantid"/>
+        <OutputClaim ClaimTypeReferenceId="identityProvider" PartnerClaimType="http://schemas.microsoft.com/identity/claims/identityprovider"/>
+
+        <!-- SDD-specific SAML attributes -->
+        <OutputClaim ClaimTypeReferenceId="extension_timeZone" PartnerClaimType="urn:sdd:claims:timezone"/>
+        <OutputClaim ClaimTypeReferenceId="extension_termsOfUseConsentVersion" PartnerClaimType="urn:sdd:claims:tosversion"/>
+
+        <!-- Session index for logout -->
+        <OutputClaim ClaimTypeReferenceId="sessionIndex" PartnerClaimType="SessionIndex"/>
+      </OutputClaims>
+
+      <!-- SAML subject naming -->
+      <SubjectNamingInfo ClaimType="issuerUserId" ExcludeAsClaim="true"/>
+    </TechnicalProfile>
+
+    <!-- ----------------------------------------------------------
+         User Journey Behaviors (SAML specific)
+         ---------------------------------------------------------- -->
+    <UserJourneyBehaviors>
+      <!-- Session expiry: Rolling = reset on each activity -->
+      <SessionExpiryType>Rolling</SessionExpiryType>
+      <SessionExpiryInSeconds>86400</SessionExpiryInSeconds>
+
+      <!-- SAML SSO session management -->
+      <SessionManagement TechnicalProfileReferenceId="SM-SAML-idp"/>
+
+      <!-- Single Logout (SLO) configuration -->
+      <SingleSignOn>
+        <Scope>Tenant</Scope>
+        <KeepAliveInDays>7</KeepAliveInDays>
+      </SingleSignOn>
+    </UserJourneyBehaviors>
+
+  </RelyingParty>
+
+</TrustFrameworkPolicy>

@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  TrustFrameworkExtensions.xml
+  Azure AD B2C Custom Policy - Trust Framework Extensions
+  SDD Framework - SAML 2.0 Configuration
+
+  This policy extends TrustFrameworkBase with custom claims providers,
+  UserJourneys, and SAML-specific technical profiles.
+-->
+<TrustFrameworkPolicy
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  xmlns="http://schemas.microsoft.com/online/cpim/schemas/2013/06"
+  PolicySchemaVersion="0.3.0.0"
+  TenantId="yourtenant.onmicrosoft.com"
+  PolicyId="B2C_1A_TrustFrameworkExtensions"
+  PublicPolicyUri="http://yourtenant.onmicrosoft.com/B2C_1A_TrustFrameworkExtensions"
+  TenantObjectId="00000000-0000-0000-0000-000000000000">
+
+  <!-- Reference the Base Policy -->
+  <BasePolicy>
+    <TenantId>yourtenant.onmicrosoft.com</TenantId>
+    <PolicyId>B2C_1A_TrustFrameworkBase</PolicyId>
+  </BasePolicy>
+
+  <!-- ============================================================
+       BUILDING BLOCKS
+       ============================================================ -->
+  <BuildingBlocks>
+
+    <!-- ----------------------------------------------------------
+         CLAIMS TRANSFORMATIONS (Extensions)
+         ---------------------------------------------------------- -->
+    <ClaimsTransformations>
+
+      <!-- Generate SAML NameID from objectId -->
+      <ClaimsTransformation Id="CreateSamlNameIdentifier" TransformationMethod="FormatStringClaim">
+        <InputClaims>
+          <InputClaim ClaimTypeReferenceId="objectId" TransformationClaimType="inputClaim"/>
+        </InputClaims>
+        <InputParameters>
+          <InputParameter Id="stringFormat" DataType="string" Value="urn:sdd:user:{0}"/>
+        </InputParameters>
+        <OutputClaims>
+          <OutputClaim ClaimTypeReferenceId="issuerUserId" TransformationClaimType="outputClaim"/>
+        </OutputClaims>
+      </ClaimsTransformation>
+
+      <!-- Get identity provider from authentication source -->
+      <ClaimsTransformation Id="GetIdentityProvider" TransformationMethod="GetClaimFromJson">
+        <InputClaims>
+          <InputClaim ClaimTypeReferenceId="authenticationSource" TransformationClaimType="inputJson"/>
+        </InputClaims>
+        <InputParameters>
+          <InputParameter Id="claimToExtract" DataType="string" Value="identityProvider"/>
+        </InputParameters>
+        <OutputClaims>
+          <OutputClaim ClaimTypeReferenceId="identityProvider" TransformationClaimType="outputClaim"/>
+        </OutputClaims>
+      </ClaimsTransformation>
+
+    </ClaimsTransformations>
+
+  </BuildingBlocks>
+
+  <!-- ============================================================
+       CLAIMS PROVIDERS
+       ============================================================ -->
+
+  <ClaimsProviders>
+
+    <!-- ----------------------------------------------------------
+         SAML Assertion Consumer ClaimsProvider
+         ---------------------------------------------------------- -->
+    <ClaimsProvider>
+      <DisplayName>SAML Assertion Consumer</DisplayName>
+      <TechnicalProfiles>
+
+        <!-- SAML Assertion Consumer Service -->
+        <TechnicalProfile Id="SamlAssertionConsumer">
+          <DisplayName>SAML 2.0 Assertion Consumer</DisplayName>
+          <Description>Receives and validates SAML 2.0 assertions from external identity providers.</Description>
+          <Protocol Name="SAML2"/>
+          <Metadata>
+            <Item Key="WantsSignedRequests">false</Item>
+            <Item Key="WantsSignedAssertions">true</Item>
+            <Item Key="PartnerEntity">https://yourtenant.b2clogin.com/yourtenant.onmicrosoft.com/B2C_1A_TrustFrameworkExtensions/samlp/sso/assertionconsumer</Item>
+            <Item Key="XmlSignatureAlgorithm">Sha256</Item>
+            <Item Key="ResponsesSigned">true</Item>
+            <Item Key="AssertionConsumerServiceIndex">0</Item>
+            <Item Key="IdpInitiatedProfileEnabled">true</Item>
+            <Item Key="ProtocolBinding">urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST</Item>
+            <Item Key="NameIdPolicyFormat">urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress</Item>
+          </Metadata>
+          <CryptographicKeys>
+            <Key Id="SamlAssertionSigning" StorageReferenceId="B2C_1A_SamlResponseSigningCert"/>
+            <Key Id="SamlMessageSigning" StorageReferenceId="B2C_1A_SamlResponseSigningCert"/>
+          </CryptographicKeys>
+          <InputClaims>
+            <InputClaim ClaimTypeReferenceId="issuerUserId" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"/>
+          </InputClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="issuerUserId"/>
+            <OutputClaim ClaimTypeReferenceId="email" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"/>
+            <OutputClaim ClaimTypeReferenceId="givenName" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname"/>
+            <OutputClaim ClaimTypeReferenceId="surname" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname"/>
+            <OutputClaim ClaimTypeReferenceId="displayName" PartnerClaimType="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"/>
+            <OutputClaim ClaimTypeReferenceId="identityProvider"/>
+            <OutputClaim ClaimTypeReferenceId="authenticationSource"/>
+          </OutputClaims>
+          <OutputClaimsTransformations>
+            <OutputClaimsTransformation ReferenceId="CreateDisplayNameFromGivenNameAndSurname"/>
+          </OutputClaimsTransformations>
+        </TechnicalProfile>
+
+      </TechnicalProfiles>
+    </ClaimsProvider>
+
+    <!-- ----------------------------------------------------------
+         REST API ClaimsProvider for SDD custom logic
+         ---------------------------------------------------------- -->
+    <ClaimsProvider>
+      <DisplayName>SDD REST API</DisplayName>
+      <TechnicalProfiles>
+
+        <!-- Enrich user profile from SDD backend -->
+        <TechnicalProfile Id="SDD-UserEnrichment">
+          <DisplayName>Enrich User Profile from SDD Backend</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.RestfulProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"/>
+          <Metadata>
+            <Item Key="ServiceUrl">https://api.sdd-framework.com/v1/users/enrich</Item>
+            <Item Key="SendClaimsIn">Body</Item>
+            <Item Key="ClaimsFormat">Json</Item>
+            <Item Key="AuthenticationType">ApiKeyHeader</Item>
+            <Item Key="AllowInsecureAuthInProduction">false</Item>
+            <Item Key="DebugMode">false</Item>
+          </Metadata>
+          <CryptographicKeys>
+            <Key Id="apiKeyHeader" StorageReferenceId="B2C_1A_SDDAPIAuthKey"/>
+          </CryptographicKeys>
+          <InputClaims>
+            <InputClaim ClaimTypeReferenceId="objectId"/>
+            <InputClaim ClaimTypeReferenceId="email"/>
+          </InputClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="extension_timeZone"/>
+            <OutputClaim ClaimTypeReferenceId="extension_termsOfUseConsentVersion"/>
+            <OutputClaim ClaimTypeReferenceId="groups"/>
+          </OutputClaims>
+        </TechnicalProfile>
+
+        <!-- Validate user eligibility via SDD backend -->
+        <TechnicalProfile Id="SDD-UserEligibility">
+          <DisplayName>Validate User Eligibility via SDD Backend</DisplayName>
+          <Protocol Name="Proprietary" Handler="Web.TPEngine.Providers.RestfulProvider, Web.TPEngine, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"/>
+          <Metadata>
+            <Item Key="ServiceUrl">https://api.sdd-framework.com/v1/users/eligibility</Item>
+            <Item Key="SendClaimsIn">Body</Item>
+            <Item Key="ClaimsFormat">Json</Item>
+            <Item Key="AuthenticationType">ApiKeyHeader</Item>
+            <Item Key="AllowInsecureAuthInProduction">false</Item>
+            <Item Key="DebugMode">false</Item>
+          </Metadata>
+          <CryptographicKeys>
+            <Key Id="apiKeyHeader" StorageReferenceId="B2C_1A_SDDAPIAuthKey"/>
+          </CryptographicKeys>
+          <InputClaims>
+            <InputClaim ClaimTypeReferenceId="email"/>
+            <InputClaim ClaimTypeReferenceId="objectId"/>
+          </InputClaims>
+          <OutputClaims>
+            <OutputClaim ClaimTypeReferenceId="authenticationSource"/>
+          </OutputClaims>
+        </TechnicalProfile>
+
+      </TechnicalProfiles>
+    </ClaimsProvider>
+
+  </ClaimsProviders>
+
+  <!-- ============================================================
+       USER JOURNEYS
+       ============================================================ -->
+
+  <UserJourneys>
+
+    <!-- ----------------------------------------------------------
+         UserJourney: SignUpOrSignIn
+         ---------------------------------------------------------- -->
+    <UserJourney Id="SignUpOrSignIn">
+      <OrchestrationSteps>
+
+        <!-- Step 1: Collect credentials for sign-up or sign-in -->
+        <OrchestrationStep Order="1" Type="CombinedSignInAndSignUp" ContentDefinitionReferenceId="api.signuporsignin">
+          <ClaimsProviderSelections>
+            <ClaimsProviderSelection TargetClaimsExchangeId="LocalAccountSigninEmailExchange"/>
+          </ClaimsProviderSelections>
+          <ClaimsExchanges>
+            <ClaimsExchange Id="LocalAccountSigninEmailExchange" TechnicalProfileReferenceId="SelfAsserted-SignUpOrSignIn"/>
+          </ClaimsExchanges>
+        </OrchestrationStep>
+
+        <!-- Step 2: If sign-up, handle sign-up claims exchange -->
+        <OrchestrationStep Order="2" Type="ClaimsExchange">
+          <Preconditions>
+            <Precondition Type="ClaimsExist" ExecuteActionsIf="true">
+              <Value>objectId</Value>
+              <Action>SkipThisOrchestrationStep</Action>
+            </Precondition>
+          </Preconditions>
+          <ClaimsExchanges>
+            <ClaimsExchange Id="SignUpWithLogonEmailExchange" TechnicalProfileReferenceId="SelfAsserted-LocalAccountSignUp"/>
+          </ClaimsExchanges>
+        </OrchestrationStep>
+
+        <!-- Step 3: Read user attributes from AAD (consolidate profile) -->
+        <OrchestrationStep Order="3" Type="ClaimsExchange">
+          <ClaimsExchanges>
+            <ClaimsExchange Id="AADUserReadWithObjectId" TechnicalProfileReferenceId="AAD-UserReadUsingObjectId"/>
+          </ClaimsExchanges>
+        </OrchestrationStep>
+
+        <!-- Step 4: Enrich user from SDD backend REST API -->
+        <OrchestrationStep Order="4" Type="ClaimsExchange">
+          <ClaimsExchanges>
+            <ClaimsExchange Id="SDDUserEnrichmentExchange" TechnicalProfileReferenceId="SDD-UserEnrichment"/>
+          </ClaimsExchanges>
+        </OrchestrationStep>
+
+        <!-- Step 5: Validate user eligibility -->
+        <OrchestrationStep Order="5" Type="ClaimsExchange">
+          <ClaimsExchanges>
+            <ClaimsExchange Id="SDDUserEligibilityExchange" TechnicalProfileReferenceId="SDD-UserEligibility"/>
+          </ClaimsExchanges>
+        </OrchestrationStep>
+
+        <!-- Step 6: Generate SAML NameID from objectId -->
+        <OrchestrationStep Order="6" Type="ClaimsExchange">
+          <ClaimsExchanges>
+            <ClaimsExchange Id="GenerateSamlNameId" TechnicalProfileReferenceId="CreateSamlNameIdentifier"/>
+          </ClaimsExchanges>
+        </OrchestrationStep>
+
+        <!-- Step 7: Generate issuer from tenant -->
+        <OrchestrationStep Order="7" Type="ClaimsExchange">
+          <ClaimsExchanges>
+            <ClaimsExchange Id="CreateIssuer" TechnicalProfileReferenceId="CreateIssuer"/>
+          </ClaimsExchanges>
+        </OrchestrationStep>
+
+        <!-- Step 8: Send claims to relying party (token issuance) -->
+        <OrchestrationStep Order="8" Type="SendClaims" CpimIssuerTechnicalProfileReferenceId="JwtIssuer"/>
+
+      </OrchestrationSteps>
+      <ClientDefinition ReferenceId="DefaultWeb"/>
+    </UserJourney>
+
+  </UserJourneys>
+
+  <!-- ============================================================
+       CLIENT DEFINITIONS
+       ============================================================ -->
+  <ClientDefinitions>
+    <ClientDefinition Id="DefaultWeb">
+      <ApplicationType>web</ApplicationType>
+      <SupportedTokenTypes>
+        <SupportedTokenType>urn:ietf:params:oauth:token-type:jwt</SupportedTokenType>
+        <SupportedTokenType>urn:oasis:names:tc:SAML:2.0:assertion</SupportedTokenType>
+      </SupportedTokenTypes>
+    </ClientDefinition>
+  </ClientDefinitions>
+
+</TrustFrameworkPolicy>

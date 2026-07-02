@@ -1,0 +1,24 @@
+{
+  "$schema": "https://raw.githubusercontent.com/SonarSource/sonarlint-core/master/client-api/src/main/resources/sonarlint.json",
+  "sonar": {
+    "rules": {
+      "typescript:S1128": { "level": "on" },
+      "typescript:S109": { "level": "off" },
+      "typescript:S1144": { "level": "on" },
+      "typescript:S1117": { "level": "on" },
+      "typescript:S1186": { "level": "on" },
+      "typescript:S1192": { "level": "on" },
+      "typescript:S134": { "level": "on", "parameters": { "max": 3 } },
+      "typescript:S1854": { "level": "on" },
+      "typescript:S2068": { "level": "on" },
+      "typescript:S2245": { "level": "on" },
+      "typescript:S2681": { "level": "on" },
+      "typescript:S3353": { "level": "on" },
+      "typescript:S3776": { "level": "on", "parameters": { "threshold": 40 } },
+      "javascript:S1523": { "level": "on" },
+      "javascript:S2077": { "level": "on" },
+      "secrets:S6701": { "level": "on" },
+      "secrets:S6703": { "level": "on" }
+    }
+  }
+}

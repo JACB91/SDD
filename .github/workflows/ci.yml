@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: 'npm'
+      - run: npm ci
+        working-directory: src/auth/passport-middleware
+      - run: npm run lint
+        working-directory: src/auth/passport-middleware
+
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [passport-middleware, nestjs]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: 'npm'
+      - run: npm ci
+        working-directory: src/${{ matrix.project == 'passport-middleware' && 'auth/passport-middleware' || 'backend/nestjs' }}
+      - run: npm test -- --coverage
+        working-directory: src/${{ matrix.project == 'passport-middleware' && 'auth/passport-middleware' || 'backend/nestjs' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-${{ matrix.project }}
+          path: src/${{ matrix.project == 'passport-middleware' && 'auth/passport-middleware' || 'backend/nestjs' }}/coverage
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: 'npm'
+      - run: npm ci && npm run build
+        working-directory: src/auth/passport-middleware
+      - run: npm ci && npm run build
+        working-directory: src/backend/nestjs

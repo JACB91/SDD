@@ -1,0 +1,54 @@
+name: Terraform Plan
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'infrastructure/terraform/**'
+      - 'src/auth/azure-ad-b2c/custom-policies/**'
+
+jobs:
+  plan-dev:
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - run: terraform init
+        working-directory: infrastructure/terraform
+      - run: terraform plan -var-file="environments/dev.tfvars" -out=plan.tfplan
+        working-directory: infrastructure/terraform
+        env:
+          TF_VAR_b2c_tenant_id: ${{ secrets.B2C_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terraform-plan-dev
+          path: infrastructure/terraform/plan.tfplan
+
+  plan-prod:
+    runs-on: ubuntu-latest
+    environment: prod
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - run: terraform init
+        working-directory: infrastructure/terraform
+      - run: terraform plan -var-file="environments/prod.tfvars" -out=plan.tfplan
+        working-directory: infrastructure/terraform
+        env:
+          TF_VAR_b2c_tenant_id: ${{ secrets.B2C_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terraform-plan-prod
+          path: infrastructure/terraform/plan.tfplan
